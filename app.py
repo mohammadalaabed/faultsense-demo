@@ -46,12 +46,24 @@ def reset():
 
 
 # ---------------- style ----------------
+RTL_CSS = """
+.stApp, [data-testid='stAppViewContainer'], [data-testid='stMain'], [data-testid='stSidebar'] { direction: rtl; }
+[data-testid='stMain'] *, [data-testid='stSidebar'] * { text-align: right; }
+[data-testid='stMain'] [style*='text-align:center'], .fs-bar-val, .fs-chip, button, button * { text-align: center !important; }
+textarea, input { direction: rtl; text-align: right; }
+[data-testid='stSidebar'] { border-left: 1px solid #D6E2E5; }
+[data-testid='stChatMessage'] { direction: rtl; }
+[data-testid='stMetric'] { direction: rtl; }
+[data-baseweb='select'] { direction: rtl; }
+[data-baseweb='tab-list'] { direction: rtl; }
+"""
+
 rtl = st.session_state.lang == "ar"
 st.markdown(f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap');
-html, body, [class*="css"], .stMarkdown, .stText, p, li, label, input, textarea, button, h1, h2, h3, h4, td, th {{ font-family: 'Readex Pro', sans-serif !important; }}
-{"[data-testid='stAppViewContainer'] .main, [data-testid='stMain'], [data-testid='stSidebar'] { direction: rtl; text-align: right; } textarea, input { direction: rtl; text-align: right; }" if rtl else ""}
+*:not([data-testid="stIconMaterial"]):not([class*="material-symbols"]):not([class*="material-icons"]) {{ font-family: 'Readex Pro', sans-serif !important; }}
+{RTL_CSS if rtl else ""}
 .block-container {{ padding-top: 3.4rem; }}
 .fs-hero {{ background: linear-gradient(120deg, {NIGHT}, {TEAL}); color: white; border-radius: 14px; padding: 18px 24px; margin-bottom: 14px; }}
 .fs-hero h1 {{ color: white; font-size: 1.65rem; margin: 0 0 4px 0; padding: 0; }}
@@ -65,7 +77,13 @@ html, body, [class*="css"], .stMarkdown, .stText, p, li, label, input, textarea,
 .fs-dark {{ background: {DEEP}; color: white; border-radius: 12px; padding: 16px 18px; margin-bottom: 10px; }}
 .fs-dark .big {{ font-size: 2.1rem; font-weight: 700; color: white; line-height: 1.1; }}
 .fs-dark .lbl {{ color: #9FBFC5; font-size: .8rem; }}
-.fs-check {{ display: flex; justify-content: space-between; padding: 6px 2px; border-bottom: 1px solid #EEF3F4; font-size: .92rem; }}
+.fs-check {{ display: flex; justify-content: space-between; gap: 18px; padding: 6px 2px; border-bottom: 1px solid #EEF3F4; font-size: .92rem; }}
+.fs-check b {{ text-align: end !important; }}
+.fs-table {{ width: 100%; border-collapse: collapse; background: white; border: 1px solid #D6E2E5; border-radius: 10px; overflow: hidden; font-size: .86rem; }}
+.fs-table th {{ background: {DEEP}; color: white; padding: 8px 10px; font-weight: 600; text-align: start !important; }}
+.fs-table td {{ padding: 7px 10px; border-top: 1px solid #EEF3F4; vertical-align: top; text-align: start !important; }}
+.fs-table tr:nth-child(even) td {{ background: #F7FAFB; }}
+.fs-table td.num, .fs-table th.num {{ text-align: center !important; }}
 .ok {{ color: {TEAL}; font-weight: 600; }} .miss {{ color: {RUST}; font-weight: 600; }}
 .fs-bar-row {{ display: flex; align-items: center; gap: 10px; margin: 5px 0; font-size: .88rem; }}
 .fs-bar-lab {{ width: 175px; flex: none; }}
@@ -101,6 +119,12 @@ def bars(items, color_fn):
     for lab, val, txt in items:
         html += f'<div class="fs-bar-row"><div class="fs-bar-lab">{lab}</div><div class="fs-bar-bg"><div class="fs-bar" style="width:{max(2, val * 100):.0f}%;background:{color_fn(lab)}"></div></div><div class="fs-bar-val">{txt}</div></div>'
     return html
+
+
+def html_table(cols, rows, num_cols=()):
+    head = "".join(f'<th class="{"num" if i in num_cols else ""}">{c}</th>' for i, c in enumerate(cols))
+    body = "".join("<tr>" + "".join(f'<td class="{"num" if i in num_cols else ""}">{v}</td>' for i, v in enumerate(r)) + "</tr>" for r in rows)
+    return f'<table class="fs-table"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>'
 
 
 # ---------------- rule-based extraction (step 2, no AI) ----------------
@@ -258,7 +282,7 @@ with st.sidebar:
     st.divider()
     st.markdown(f"**{L['legend']}**")
     for kind, col, txt in (("none", TINT, L["legend_rules"]), ("model", TEAL, L["legend_real"]), ("mock", AMBER, L["legend_mock"])):
-        st.markdown(f'<div style="display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-size:.88rem"><span style="flex:none;width:12px;height:12px;border-radius:6px;margin-top:5px;background:{col};border:1px solid {TEAL}"></span><span>{txt}</span></div>', unsafe_allow_html=True)
+        st.markdown(f'<div dir="{"rtl" if rtl else "ltr"}" style="display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-size:.88rem"><span style="flex:none;width:12px;height:12px;border-radius:6px;margin-top:5px;background:{col};border:1px solid {TEAL}"></span><span>{txt}</span></div>', unsafe_allow_html=True)
     st.divider()
     st.button(L["reset"], on_click=reset, use_container_width=True)
     st.caption(L["fictional"])
@@ -325,7 +349,9 @@ with tabs[1]:
         for f in M.FEATURE_NAMES:
             v, stype, stext = EXT[f]
             rows.append({L["ev_field"]: L["fields"][f], L["ev_value"]: ("⭕ " if v == "unknown" else "✅ ") + vlabel(f, v), L["ev_source"]: f"{src_name[stype]}: “{stext}”" if stype in ("statement", "statement+photo") else f"{src_name[stype]}: {stext}" if stype == "inferred" else stext})
-        st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True, height=330)
+        cols3 = [L["ev_field"], L["ev_value"], L["ev_source"]]
+        st.markdown(html_table(cols3, [[r[c] for c in cols3] for r in rows]), unsafe_allow_html=True)
+        st.write("")
         if any(CASE[f] == "unknown" for f in M.FEATURE_NAMES):
             st.warning(L["unknown_warn"])
         cf = conflicts(CASE)
@@ -417,7 +443,9 @@ with tabs[3]:
     with c2:
         st.markdown(f"**{L['audit_h']}**")
         cols = L["audit_cols"]
-        st.dataframe(pd.DataFrame([{cols[0]: r["t"], cols[1]: r["u"], cols[2]: L[r["a"]], cols[3]: r["s"], cols[4]: r["c"], cols[5]: MODEL_VERSION} for r in st.session_state.get("audit", [])][::-1]), hide_index=True, use_container_width=True, height=250)
+        arows = [[r["t"], r["u"], L[r["a"]], r["s"], r["c"]] for r in st.session_state.get("audit", [])][::-1]
+        st.markdown(html_table(cols[:5], arows, num_cols=(0, 3, 4)), unsafe_allow_html=True)
+        st.caption(f"{cols[5]}: {MODEL_VERSION}")
         with st.expander(L["real_h"], expanded=True):
             for p in L["real_points"]:
                 st.markdown(f"- {p}")
@@ -452,7 +480,6 @@ with tabs[4]:
 with tabs[5]:
     st.subheader(L["mc_h"])
     st.markdown(chip(L["ai_model"], "model"), unsafe_allow_html=True)
-    st.caption(L["mc_sub"])
     m = METRICS
     k = st.columns(5)
     k[0].metric(L["mc_acc"], f"{m['accuracy']:.0%}")
@@ -467,7 +494,9 @@ with tabs[5]:
         st.markdown(f"**{L['mc_algo']}**")
         st.write(L["mc_algo_txt"])
         st.markdown(f"**{L['mc_cm']}**")
-        st.dataframe(pd.DataFrame(m["confusion"], index=M.SPLITS, columns=M.SPLITS), use_container_width=True)
+        cm_rows = [[f"<b>{s}</b>"] + [str(v) for v in row] for s, row in zip(M.SPLITS, m["confusion"])]
+        st.markdown(html_table([""] + M.SPLITS, cm_rows, num_cols=tuple(range(6))), unsafe_allow_html=True)
+        st.write("")
         st.download_button(L["mc_download"], DF.to_csv(index=False).encode(), "synthetic_cases.csv", "text/csv")
     with c2:
         st.markdown(f"**{L['mc_feat']}**")
