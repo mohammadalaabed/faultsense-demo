@@ -43,7 +43,7 @@ Replit alternative: create a Python Repl, upload the files, and set the run comm
 - 8 features: collision type, impact point on A, signal for A, signal for B, A moving, B moving, lane change by, speeding by (each can be "unknown")
 - Labels: rule-based traffic logic, with 10% moved one step (assessor disagreement) and 12% vague rows
 - Gradient boosting (150 trees, depth 3) with 5-fold sigmoid calibration (scikit-learn)
-- Test results: exact accuracy 82%, macro F1 0.75, within one step 92%, accuracy in the High band 95%
+- Test results: exact accuracy 82%, accuracy in the High band 95%
 - Demo case: Party A 0% / Party B 100%, confidence 0.84, High band
 - Vague statement: confidence 0.44, Low band, routed to a senior assessor; Approve is disabled
 

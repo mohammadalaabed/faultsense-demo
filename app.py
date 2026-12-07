@@ -481,12 +481,9 @@ with tabs[5]:
     st.subheader(L["mc_h"])
     st.markdown(chip(L["ai_model"], "model"), unsafe_allow_html=True)
     m = METRICS
-    k = st.columns(5)
+    k = st.columns([1, 1, 3])
     k[0].metric(L["mc_acc"], f"{m['accuracy']:.0%}")
-    k[1].metric(L["mc_f1"], f"{m['macro_f1']:.2f}")
-    k[2].metric(L["mc_one"], f"{m['within_one_step']:.0%}")
-    k[3].metric(L["mc_hi"], f"{m['high_band_share']:.0%}")
-    k[4].metric(L["mc_hiacc"], f"{m['high_band_accuracy']:.0%}")
+    k[1].metric(L["mc_hiacc"], f"{m['high_band_accuracy']:.0%}")
     c1, c2 = st.columns(2)
     with c1:
         st.markdown(f"**{L['mc_data']}**")
